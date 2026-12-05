@@ -1,0 +1,9 @@
+{
+  "name": "skycanvas",
+  "version": "1.0.0",
+  "description": "Turn any photo into a drone light show. Zero-dependency Node.js backend + canvas frontend.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=16" },
+  "license": "MIT"
+}
