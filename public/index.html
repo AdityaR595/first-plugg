@@ -1,1 +1,49 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SkyCanvas — Photo to Drone Light Show</title><link rel="stylesheet" href="style.css"></head><body><header><a class="logo" href="/">✦ SkyCanvas</a><span>PHOTO → LIGHT</span></header><main><section class="intro"><p class="eyebrow">YOUR PHOTO, IN THE NIGHT SKY</p><h1>Turn any photo into a<br><em>drone light show.</em></h1><p>Upload an image and watch thousands of lights gather to recreate it in the night sky.</p></section><section class="workspace"><div class="stage-wrap"><div class="stage-head"><span>LIVE PREVIEW</span><span id="status">AWAITING PHOTO</span></div><canvas id="stage" width="1000" height="620"></canvas><div class="stage-actions"><button id="play" disabled>▶ Replay show</button><button id="download" disabled>↓ Download image</button></div></div><aside><h2>Create your show</h2><label class="upload" for="file"><strong>＋ Choose a photo</strong><span>JPG, PNG or WebP · up to 12 MB</span></label><input id="file" type="file" accept="image/jpeg,image/png,image/webp"><label>Number of drones <b id="countVal">4,000</b></label><input id="count" type="range" min="500" max="8000" step="250" value="4000"><label>Light colour</label><select id="color"><option value="photo">Match photo</option><option value="warm">Warm white</option><option value="cyan">Electric cyan</option><option value="gold">Golden</option><option value="rainbow">Rainbow</option></select><label>Background</label><select id="sky"><option value="night">Midnight</option><option value="purple">Deep violet</option><option value="black">Pure black</option></select><label>Animation speed <b id="speedVal">1×</b></label><input id="speed" type="range" min=".3" max="2" step=".1" value="1"><p class="note">Your photo is processed for this session only. Refreshing the page clears your work.</p></aside></section></main><footer>SkyCanvas · Imagine it. Light it up.</footer><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080b16">
+  <title>SkyCanvas — Photo to Drone Light Show</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><a class="logo" href="/">✦ SkyCanvas</a><span>PHOTO → LIGHT</span></header>
+  <main>
+    <section class="intro">
+      <p class="eyebrow">YOUR PHOTO, IN THE NIGHT SKY</p>
+      <h1>Turn any photo into a<br><em>drone light show.</em></h1>
+      <p>Upload an image and watch lights gather to recreate it in the night sky.</p>
+    </section>
+    <section class="workspace">
+      <div class="stage-wrap">
+        <div class="stage-head"><span>LIVE PREVIEW</span><span id="status">AWAITING PHOTO</span></div>
+        <canvas id="stage" width="1000" height="620" aria-label="Drone light show preview"></canvas>
+        <div class="stage-actions">
+          <button id="play" disabled>▶ Replay show</button>
+          <button id="download" disabled>↓ Download image</button>
+        </div>
+      </div>
+      <aside>
+        <h2>Create your show</h2>
+        <label class="upload" for="file"><strong>＋ Choose a photo</strong><span>JPG, PNG or WebP · up to 12 MB</span></label>
+        <input id="file" type="file" accept="image/jpeg,image/png,image/webp">
+        <label for="count">Number of drones <b id="countVal">1,300</b></label>
+        <input id="count" type="range" min="300" max="3500" step="100" value="1300">
+        <label for="color">Light colour</label>
+        <select id="color">
+          <option value="photo">Match photo</option><option value="warm">Warm white</option>
+          <option value="cyan">Electric cyan</option><option value="gold">Golden</option><option value="rainbow">Rainbow</option>
+        </select>
+        <label for="sky">Background</label>
+        <select id="sky"><option value="night">Midnight</option><option value="purple">Deep violet</option><option value="black">Pure black</option></select>
+        <label for="speed">Animation speed <b id="speedVal">1×</b></label>
+        <input id="speed" type="range" min=".3" max="2" step=".1" value="1">
+        <p class="note">Your photo is processed on this device for this session only. Refreshing the page clears your work.</p>
+      </aside>
+    </section>
+  </main>
+  <footer>SkyCanvas · Imagine it. Light it up.</footer>
+  <script src="app.js" defer></script>
+</body>
+</html>
