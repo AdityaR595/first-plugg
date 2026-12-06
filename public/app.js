@@ -75,11 +75,20 @@
     }
 
     const count = Number($('count').value);
+    // Every drone starts at a different point in the sky and flies to its
+    // assigned pixel. The starting positions are generated once per show.
     drones = Array.from({ length: count }, () => {
       const p = usable[Math.floor(Math.random() * usable.length)];
-      return { ...p, phase: Math.random() * Math.PI * 2, drift: 1.2 + Math.random() * 2.8 };
+      return {
+        ...p,
+        startX: Math.random() * W,
+        startY: Math.random() * H,
+        phase: Math.random() * Math.PI * 2,
+        drift: 1.2 + Math.random() * 2.8
+      };
     });
-    $('status').textContent = 'SHOW READY · ' + drones.length.toLocaleString() + ' DRONES';
+    frame = 0;
+    $('status').textContent = 'DRONES TAKING FORMATION';
     $('play').disabled = false;
     $('download').disabled = false;
     draw();
@@ -105,33 +114,40 @@
 
     const speed = Number($('speed').value);
     const mode = $('color').value;
+    // A five-second flight-in, followed by a gentle hover in formation.
+    const rawProgress = Math.min(frame / 150, 1);
+    const progress = 1 - Math.pow(1 - rawProgress, 3); // ease-out cubic
 
-    // Soft halo pass without per-drone shadowBlur (very expensive on phones).
+    // Soft halo pass without per-drone shadowBlur (expensive on phones).
     ctx.globalAlpha = .18;
     ctx.fillStyle = '#b8eaff';
     ctx.beginPath();
     for (const p of drones) {
-      const dx = playing ? Math.sin(frame * .018 * speed + p.phase) * p.drift : 0;
-      const dy = playing ? Math.cos(frame * .014 * speed + p.phase) * p.drift * .35 : 0;
-      ctx.moveTo(p.x + dx + 4.1, p.y + dy);
-      ctx.arc(p.x + dx, p.y + dy, 4.1, 0, Math.PI * 2);
+      const x = p.startX + (p.x - p.startX) * progress;
+      const y = p.startY + (p.y - p.startY) * progress;
+      const hoverX = rawProgress >= 1 ? Math.sin(frame * .018 * speed + p.phase) * p.drift : 0;
+      const hoverY = rawProgress >= 1 ? Math.cos(frame * .014 * speed + p.phase) * p.drift * .35 : 0;
+      ctx.moveTo(x + hoverX + 4.1, y + hoverY);
+      ctx.arc(x + hoverX, y + hoverY, 4.1, 0, Math.PI * 2);
     }
     ctx.fill();
 
     ctx.globalAlpha = 1;
     for (const p of drones) {
-      const dx = playing ? Math.sin(frame * .018 * speed + p.phase) * p.drift : 0;
-      const dy = playing ? Math.cos(frame * .014 * speed + p.phase) * p.drift * .35 : 0;
+      const x = p.startX + (p.x - p.startX) * progress;
+      const y = p.startY + (p.y - p.startY) * progress;
+      const hoverX = rawProgress >= 1 ? Math.sin(frame * .018 * speed + p.phase) * p.drift : 0;
+      const hoverY = rawProgress >= 1 ? Math.cos(frame * .014 * speed + p.phase) * p.drift * .35 : 0;
       ctx.beginPath();
       ctx.fillStyle = droneColor(p, mode);
-      ctx.arc(p.x + dx, p.y + dy, 2.2 + (p.phase % 1) * .65, 0, Math.PI * 2);
+      ctx.arc(x + hoverX, y + hoverY, 2.2 + (p.phase % 1) * .65, 0, Math.PI * 2);
       ctx.fill();
     }
 
     ctx.fillStyle = 'rgba(220,232,255,.75)';
     ctx.font = '12px ui-monospace, monospace';
     ctx.textAlign = 'left';
-    ctx.fillText(drones.length.toLocaleString() + ' DRONES IN FORMATION', 24, H - 22);
+    ctx.fillText(rawProgress < 1 ? 'DRONES FLYING INTO FORMATION' : drones.length.toLocaleString() + ' DRONES IN FORMATION', 24, H - 22);
   }
 
   function stopAnimation() {
