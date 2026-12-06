@@ -5,7 +5,7 @@
   const ctx = canvas.getContext('2d', { alpha: false });
   const fileInput = $('file');
   const W = 1000, H = 620;
-  const SAMPLE_W = 280, SAMPLE_H = 210;
+  const SAMPLE_W = 380, SAMPLE_H = 285;
   let image = null, drones = [], frame = 0, raf = 0, playing = false;
   let lastFrame = 0, scale = 1;
 
@@ -46,7 +46,7 @@
     sample.width = SAMPLE_W;
     sample.height = SAMPLE_H;
     const sampleCtx = sample.getContext('2d', { willReadFrequently: true });
-    const fit = Math.min(260 / image.width, 190 / image.height);
+    const fit = Math.min(350 / image.width, 250 / image.height);
     const w = image.width * fit, h = image.height * fit;
     sampleCtx.clearRect(0, 0, SAMPLE_W, SAMPLE_H);
     sampleCtx.drawImage(image, (SAMPLE_W - w) / 2, (SAMPLE_H - h) / 2, w, h);
@@ -65,7 +65,7 @@
         const i = (y * SAMPLE_W + x) * 4;
         const brightness = pixels[i] + pixels[i + 1] + pixels[i + 2];
         if (pixels[i + 3] > 70 && brightness > 24) {
-          usable.push({ x: 360 + x, y: 205 + y, r: pixels[i], g: pixels[i + 1], b: pixels[i + 2] });
+          usable.push({ x: 310 + x, y: 167 + y, r: pixels[i], g: pixels[i + 1], b: pixels[i + 2] });
         }
       }
     }
