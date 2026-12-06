@@ -1,1 +1,237 @@
-(()=>{const $=id=>document.getElementById(id),canvas=$('stage'),ctx=canvas.getContext('2d'),file=$('file');const W=1000,H=620;let img=null,points=[],frame=0,raf=0,playing=false;function bg(){const v=$('sky').value;ctx.fillStyle=v==='purple'?'#100b25':v==='black'?'#000':'#030611';ctx.fillRect(0,0,W,H);for(let i=0;i<180;i++){ctx.fillStyle='rgba(180,210,255,.35)';ctx.fillRect((i*197.3)%W,(i*83.7)%H,2,2)}}function makePoints(){if(!img)return;let n=+$('count').value,off=document.createElement('canvas'),c=off.getContext('2d');off.width=220;off.height=160;let scale=Math.min(200/img.width,140/img.height),w=img.width*scale,h=img.height*scale;c.drawImage(img,(220-w)/2,(160-h)/2,w,h);let d=c.getImageData(0,0,220,160).data,valid=[];for(let y=0;y<160;y++)for(let x=0;x<220;x++){let k=(y*220+x)*4;if(d[k+3]>80&&(d[k]+d[k+1]+d[k+2])>45)valid.push({x:390+x,y:220+y*1.05,r:d[k],g:d[k+1],b:d[k+2]})}points=[];for(let i=0;i<n;i++){let p=valid[Math.floor(Math.random()*valid.length)];if(p)points.push({...p,phase:Math.random()*6.28,drift:Math.random()*10})}}function draw(){bg();if(!img){ctx.fillStyle='#7c89a8';ctx.textAlign='center';ctx.font='22px sans-serif';ctx.fillText('Your drone show will appear here',W/2,H/2);return}let speed=+$('speed').value,mode=$('color').value;for(const p of points){let a=playing?Math.sin(frame*.025*speed+p.phase)*p.drift:0,x=p.x+a,y=p.y+Math.cos(frame*.02+p.phase)*p.drift*.35,col=mode==='photo'?'rgb('+p.r+','+p.g+','+p.b+')':mode==='warm'?'#ffe9bd':mode==='cyan'?'#7ffaff':mode==='gold'?'#ffd36a':'hsl('+((p.x/W*360+frame)%360)+',95%,70%)';ctx.beginPath();ctx.fillStyle=col;ctx.shadowBlur=7;ctx.shadowColor=col;ctx.arc(x,y,1.5+(p.phase%1)*.7,0,Math.PI*2);ctx.fill()}ctx.shadowBlur=0;ctx.fillStyle='rgba(210,225,255,.65)';ctx.font='11px monospace';ctx.textAlign='left';ctx.fillText(points.length.toLocaleString()+' DRONES IN FORMATION',26,H-24)}function tick(){if(!playing)return;frame++;draw();raf=requestAnimationFrame(tick)}function start(){cancelAnimationFrame(raf);playing=true;frame=0;tick()}file.addEventListener('change',e=>{let f=e.target.files[0];if(!f)return;if(!/^image\/(jpeg|png|webp)$/.test(f.type)){alert('Please choose a JPG, PNG or WebP image.');return}if(f.size>12*1024*1024){alert('Image must be smaller than 12 MB.');return}let url=URL.createObjectURL(f),im=new Image();im.onload=()=>{img=im;makePoints();$('play').disabled=false;$('download').disabled=false;$('status').textContent='SHOW READY';start();URL.revokeObjectURL(url)};im.src=url});$('count').addEventListener('input',()=>{$('countVal').textContent=(+$('count').value).toLocaleString();if(img){makePoints();draw()}});$('speed').addEventListener('input',()=>{$('speedVal').textContent=(+$('speed').value).toFixed(1)+'×'});['color','sky'].forEach(id=>$(id).addEventListener('change',draw));$('play').addEventListener('click',start);$('download').addEventListener('click',()=>{playing=false;cancelAnimationFrame(raf);draw();let a=document.createElement('a');a.download='skycanvas-drone-show.png';a.href=canvas.toDataURL('image/png');a.click();if(img)start()});draw()})();
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const canvas = $('stage');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const fileInput = $('file');
+  const W = 1000, H = 620;
+  const SAMPLE_W = 280, SAMPLE_H = 210;
+  let image = null, drones = [], frame = 0, raf = 0, playing = false;
+  let lastFrame = 0, scale = 1;
+
+  const stars = Array.from({ length: 95 }, (_, i) => ({
+    x: (i * 197.3) % W, y: (i * 83.7) % H, a: .18 + (i % 5) * .07
+  }));
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
+    const width = Math.max(1, Math.round(rect.width * dpr));
+    const height = Math.max(1, Math.round(rect.width * (H / W) * dpr));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    scale = width / W;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    draw();
+  }
+
+  function drawBackground() {
+    const sky = $('sky').value;
+    ctx.fillStyle = sky === 'purple' ? '#100b25' : sky === 'black' ? '#000' : '#030611';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(190,215,255,.45)';
+    for (const s of stars) {
+      ctx.globalAlpha = s.a;
+      ctx.fillRect(s.x, s.y, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function buildDrones() {
+    if (!image) return;
+    const sample = document.createElement('canvas');
+    sample.width = SAMPLE_W;
+    sample.height = SAMPLE_H;
+    const sampleCtx = sample.getContext('2d', { willReadFrequently: true });
+    const fit = Math.min(260 / image.width, 190 / image.height);
+    const w = image.width * fit, h = image.height * fit;
+    sampleCtx.clearRect(0, 0, SAMPLE_W, SAMPLE_H);
+    sampleCtx.drawImage(image, (SAMPLE_W - w) / 2, (SAMPLE_H - h) / 2, w, h);
+
+    let pixels;
+    try {
+      pixels = sampleCtx.getImageData(0, 0, SAMPLE_W, SAMPLE_H).data;
+    } catch (err) {
+      $('status').textContent = 'IMAGE COULD NOT BE READ';
+      return;
+    }
+
+    const usable = [];
+    for (let y = 0; y < SAMPLE_H; y += 1) {
+      for (let x = 0; x < SAMPLE_W; x += 1) {
+        const i = (y * SAMPLE_W + x) * 4;
+        const brightness = pixels[i] + pixels[i + 1] + pixels[i + 2];
+        if (pixels[i + 3] > 70 && brightness > 24) {
+          usable.push({ x: 360 + x, y: 205 + y, r: pixels[i], g: pixels[i + 1], b: pixels[i + 2] });
+        }
+      }
+    }
+    if (!usable.length) {
+      $('status').textContent = 'NO VISIBLE IMAGE DETAILS';
+      return;
+    }
+
+    const count = Number($('count').value);
+    drones = Array.from({ length: count }, () => {
+      const p = usable[Math.floor(Math.random() * usable.length)];
+      return { ...p, phase: Math.random() * Math.PI * 2, drift: 1.2 + Math.random() * 2.8 };
+    });
+    $('status').textContent = 'SHOW READY · ' + drones.length.toLocaleString() + ' DRONES';
+    $('play').disabled = false;
+    $('download').disabled = false;
+    draw();
+  }
+
+  function droneColor(p, mode) {
+    if (mode === 'warm') return '#fff0d2';
+    if (mode === 'cyan') return '#7ffaff';
+    if (mode === 'gold') return '#ffd36a';
+    if (mode === 'rainbow') return 'hsl(' + ((p.x / W * 360 + frame * .45) % 360) + ',95%,72%)';
+    return 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')';
+  }
+
+  function draw() {
+    drawBackground();
+    if (!image || !drones.length) {
+      ctx.fillStyle = '#aab6d0';
+      ctx.textAlign = 'center';
+      ctx.font = '22px system-ui, sans-serif';
+      ctx.fillText('Choose a photo to build your drone show', W / 2, H / 2);
+      return;
+    }
+
+    const speed = Number($('speed').value);
+    const mode = $('color').value;
+
+    // Soft halo pass without per-drone shadowBlur (very expensive on phones).
+    ctx.globalAlpha = .18;
+    ctx.fillStyle = '#b8eaff';
+    ctx.beginPath();
+    for (const p of drones) {
+      const dx = playing ? Math.sin(frame * .018 * speed + p.phase) * p.drift : 0;
+      const dy = playing ? Math.cos(frame * .014 * speed + p.phase) * p.drift * .35 : 0;
+      ctx.moveTo(p.x + dx + 4.1, p.y + dy);
+      ctx.arc(p.x + dx, p.y + dy, 4.1, 0, Math.PI * 2);
+    }
+    ctx.fill();
+
+    ctx.globalAlpha = 1;
+    for (const p of drones) {
+      const dx = playing ? Math.sin(frame * .018 * speed + p.phase) * p.drift : 0;
+      const dy = playing ? Math.cos(frame * .014 * speed + p.phase) * p.drift * .35 : 0;
+      ctx.beginPath();
+      ctx.fillStyle = droneColor(p, mode);
+      ctx.arc(p.x + dx, p.y + dy, 2.2 + (p.phase % 1) * .65, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = 'rgba(220,232,255,.75)';
+    ctx.font = '12px ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(drones.length.toLocaleString() + ' DRONES IN FORMATION', 24, H - 22);
+  }
+
+  function stopAnimation() {
+    playing = false;
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  }
+
+  function animate(now) {
+    if (!playing) return;
+    raf = requestAnimationFrame(animate);
+    if (now - lastFrame < 33) return; // cap at ~30 FPS for smoother mobile use
+    lastFrame = now;
+    frame++;
+    draw();
+  }
+
+  function play() {
+    if (!image || !drones.length) return;
+    stopAnimation();
+    playing = true;
+    frame = 0;
+    lastFrame = 0;
+    raf = requestAnimationFrame(animate);
+    $('status').textContent = 'SHOW PLAYING';
+  }
+
+  fileInput.addEventListener('change', event => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      $('status').textContent = 'PLEASE SELECT JPG, PNG OR WEBP';
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      $('status').textContent = 'IMAGE MUST BE UNDER 12 MB';
+      return;
+    }
+
+    stopAnimation();
+    $('status').textContent = 'BUILDING YOUR SHOW…';
+    $('play').disabled = true;
+    $('download').disabled = true;
+    const objectUrl = URL.createObjectURL(file);
+    const nextImage = new Image();
+    nextImage.onload = () => {
+      image = nextImage;
+      buildDrones();
+      URL.revokeObjectURL(objectUrl);
+      if (drones.length) play();
+    };
+    nextImage.onerror = () => {
+      $('status').textContent = 'COULD NOT LOAD THIS IMAGE';
+      URL.revokeObjectURL(objectUrl);
+    };
+    nextImage.src = objectUrl;
+  });
+
+  $('count').addEventListener('input', () => {
+    $('countVal').textContent = Number($('count').value).toLocaleString();
+  });
+  $('count').addEventListener('change', () => {
+    if (image) {
+      stopAnimation();
+      buildDrones();
+      play();
+    }
+  });
+  $('speed').addEventListener('input', () => {
+    $('speedVal').textContent = Number($('speed').value).toFixed(1) + '×';
+  });
+  $('color').addEventListener('change', draw);
+  $('sky').addEventListener('change', draw);
+  $('play').addEventListener('click', play);
+
+  $('download').addEventListener('click', () => {
+    if (!image || !drones.length) return;
+    const wasPlaying = playing;
+    stopAnimation();
+    draw();
+    try {
+      const link = document.createElement('a');
+      link.download = 'skycanvas-drone-show.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      $('status').textContent = 'DOWNLOAD FAILED — PLEASE TRY AGAIN';
+    }
+    if (wasPlaying) play();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopAnimation();
+    else if (image && drones.length) play();
+  });
+
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(resizeCanvas).observe(canvas);
+  } else {
+    window.addEventListener('resize', resizeCanvas);
+  }
+  resizeCanvas();
+})();
